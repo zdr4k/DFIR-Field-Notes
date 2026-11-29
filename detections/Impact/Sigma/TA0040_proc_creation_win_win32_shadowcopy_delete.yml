@@ -1,0 +1,29 @@
+title: Shadow Copy Deletion via PowerShell WMI
+id: aa1e68de-7b87-45a1-8b3c-b9d6a811cd18
+status: experimental
+description: >
+    Detects deletion of Volume Shadow Copy Service (VSS) shadow copies using PowerShell WMI.
+references:
+  - https://learn.microsoft.com/en-us/windows/win32/vss/deleting-a-shadow-copy
+  - https://attack.mitre.org/techniques/T1490/
+author: Kelvin Santos (@kelvinzdk)
+date: 2026-11-29
+tags:
+  - attack.impact
+  - attack.t1490
+logsource:
+  category: ps_script
+  product: windows
+detection:
+  selection_win32_shadowcopy:
+    ScriptBlockText|contains: 'Win32_Shadowcopy'
+  selection_delete:
+    ScriptBlockText|contains:
+      - 'Remove-CimInstance'
+      - '.Delete()'
+      - 'rwmi'
+      - 'Remove-WmiObject'
+  condition: all of selection_*
+falsepositives:
+  - Administrative activity involving deletion of shadow copies via PowerShell WMI
+level: medium

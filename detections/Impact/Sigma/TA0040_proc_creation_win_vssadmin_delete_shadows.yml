@@ -1,0 +1,30 @@
+title: Shadow Copy Deletion via VSSAdmin
+id: 55ed704a-6211-40be-b5bb-4f7f0531c037
+status: experimental
+description: >
+  Detects deletion to Volume Shadow Copy Service (VSS) shadows using VSSAdmin.
+references:
+  - https://thedfirreport.com/2024/09/30/nitrogen-campaign-drops-sliver-and-ends-with-blackcat-ransomware/
+  - https://attack.mitre.org/techniques/T1490/
+  - https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/vssadmin-delete-shadows
+author: Kelvin Santos (@kelvinzdk)
+date: 2026-11-29
+tags:
+  - attack.impact
+  - attack.t1490
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_process:
+    - Image|endswith: '\vssadmin.exe'
+    - OriginalFileName: 'vssadmin.exe'
+  selection_delete:
+    CommandLine|contains|all: 
+      - 'delete'
+      - 'shadows'
+      - '/quiet'
+  condition: selection_process and selection_delete
+falsepositives:
+  - Administrative activity involving shadow copy deletion using /quiet which is not a commonexpected behavior.
+level: critical
