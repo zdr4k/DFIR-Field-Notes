@@ -1,0 +1,30 @@
+title: Shadow Copy Resize to a small size via VSSAdmin
+id: 9ef23ea2-a463-468d-b112-441f5495c62b
+status: experimental
+description: >
+  Detects resizing of Volume Shadow Copy Service (VSS) shadow storage using VSSAdmin.
+references:
+  - https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/vssadmin-resize-shadowstorage
+  - https://attack.mitre.org/techniques/T1490/
+author: Kelvin Santos (@kelvinzdk)
+date: 2026-11-29
+tags:
+  - attack.impact
+  - attack.t1490
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_process:
+    - Image|endswith: '\vssadmin.exe'
+    - OriginalFileName: 'vssadmin.exe'
+  selection_resize:
+    CommandLine|contains|all:
+      - 'resize'
+      - 'shadowstorage'
+  selection_size:
+    CommandLine|re: '(?i)/maxsize=\d{1,3}(kb|mb)'
+  condition: all of selection_*
+falsepositives:
+  - Administrative activity involving shadow copy resize using VSSAdmin.
+level: medium
