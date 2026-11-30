@@ -1,0 +1,40 @@
+title: Office Spawned PowerShell or CMD process
+id: dbf0f500-9ea4-48f5-bb52-ca64429d02ab
+status: experimental
+description: >
+  Detects instances where Microsoft Office applications spawn PowerShell or CMD processes.
+  This behavior is often indicative of macro-based attacks or other forms of Office-based exploitation.
+references:
+  - https://attack.mitre.org/techniques/T1204/002/
+  - https://unit42.paloaltonetworks.com/unit42-macro-based-attacks/
+  - https://attack.mitre.org/techniques/T1059/001/
+  - https://attack.mitre.org/techniques/T1059/003/
+author: Kelvin Santos (@kelvinzdk)
+date: 2026-11-29
+tags:
+  - attack.execution
+  - attack.t1204.002
+  - attack.t1059.001
+  - attack.t1059.003
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_parent_process:
+    - ParentImage|endswith:
+        - '\winword.exe'
+        - '\excel.exe'
+        - '\powerpnt.exe'
+  selection_child_process:
+    - Image|endswith:
+        - '\cmd.exe'
+        - '\powershell.exe'
+        - '\pwsh.exe'
+    - OriginalFileName:
+        - 'CMD.EXE'
+        - 'POWERSHELL.EXE'
+        - 'pwsh.dll'
+  condition: selection_parent_process and selection_child_process
+falsepositives:
+  - Legitimate use of Office applications spawning PowerShell or CMD processes for automation or administrative tasks.
+level: high # This detection is considered high severity due to the potential for macro-based attacks or Office exploitation.

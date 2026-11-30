@@ -1,0 +1,47 @@
+title: PowerShell Launched with Encoded Command
+id: 6d2f8b4a-1c7e-4a9b-8e3d-5f0a2c9b7e14
+status: experimental
+description: >
+  Detects powershell.exe or pwsh.exe launched with any common variation of the
+  EncodedCommand parameter, including abbreviations, the -ec alias and
+  alternate switch characters. Encoded commands hide the script content from
+  simple command line inspection and are widely used to deliver payloads.
+references:
+  - https://attack.mitre.org/techniques/T1059/001/
+  - https://attack.mitre.org/techniques/T1027/010/
+  - https://unit42.paloaltonetworks.com/unit42-pulling-back-the-curtains-on-encodedcommand-powershell-attacks/
+author: Kelvin Santos (@kelvinzdk)
+date: 2026-11-29
+tags:
+  - attack.execution
+  - attack.defense-evasion
+  - attack.t1059.001
+  - attack.t1027.010
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_img:
+    - Image|endswith:
+        - '\powershell.exe'
+        - '\pwsh.exe'
+    - OriginalFileName:
+        - 'PowerShell.EXE'
+        - 'pwsh.dll'
+  selection_flag:
+    # Trailing space keeps short forms from matching other parameters,
+    # e.g. ' -e' would also match -ExecutionPolicy.
+    CommandLine|windash|contains:
+      - ' -e '
+      - ' -ec '
+      - ' -en '
+      - ' -enc '
+      - ' -enco '
+      - ' -encod '
+      - ' -encode '
+      - ' -encoded '
+      - ' -encodedc'   # covers -encodedco ... -encodedcommand
+  condition: all of selection_*
+falsepositives:
+  - Management agents (SCCM, Intune) and installers that legitimately pass encoded commands
+level: medium  # Legitimate tooling uses EncodedCommand. Raise to high when combined with -WindowStyle Hidden, -NonInteractive, or a suspicious parent (Office, wscript, mshta).

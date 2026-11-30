@@ -1,0 +1,41 @@
+title: Host Discovery Binaries Executed from Command Prompt
+id: a3ee2dc0-0e3d-459a-a95c-e455278606bb
+status: experimental
+description: >
+  Detects native Windows discovery binaries (whoami, net, ipconfig, systeminfo)
+  executed with cmd.exe as the parent process, a pattern commonly seen when an
+  attacker enumerates the user, local accounts, network configuration and
+  system details right after gaining initial access.
+references:
+  - https://attack.mitre.org/techniques/T1033/
+  - https://attack.mitre.org/techniques/T1087/001/
+  - https://attack.mitre.org/techniques/T1016/
+  - https://attack.mitre.org/techniques/T1082/
+author: Kelvin Santos (@kelvinzdk)
+date: 2026-11-29
+tags:
+  - attack.discovery
+  - attack.t1033
+  - attack.t1087.001
+  - attack.t1016
+  - attack.t1082
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_parent:
+    ParentImage|endswith: '\cmd.exe'
+  selection_binary:
+    Image|endswith:
+      - '\whoami.exe'
+      - '\net.exe'
+      - '\ipconfig.exe'
+      - '\systeminfo.exe'
+  condition: selection_parent and selection_binary
+falsepositives:
+  - Administrators and helpdesk staff troubleshooting from an interactive command prompt
+  - Inventory or login scripts that call these binaries through cmd.exe
+# Low: whoami, net, ipconfig and systeminfo from cmd.exe are common in
+# legitimate troubleshooting. Severity should come from correlation
+# (multiple distinct discovery binaries on one host within minutes).
+level: low
