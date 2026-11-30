@@ -1,0 +1,40 @@
+title: Outbound Connection to Common Reverse Shell Port
+id: 149859a6-3caf-46f0-acbf-2b25ed0796a0
+status: experimental
+description: >
+  Detects outbound TCP connections to ports commonly used by reverse shell
+  listeners (such as the Metasploit default 4444), initiated by a process that
+  is not a known browser installed in its standard location.
+references:
+  - https://attack.mitre.org/techniques/T1571/
+  - https://attack.mitre.org/techniques/T1095/
+author: Kelvin Santos (@kelvinzdk)
+date: 2026-11-30
+tags:
+  - attack.command_and_control
+  - attack.t1571
+  - attack.t1095
+logsource:
+  category: network_connection
+  product: windows
+detection:
+  selection:
+    Initiated: 'true'
+    DestinationPort:
+      - 4444
+      - 4445
+      - 1337
+      - 31337
+  filter_known_browsers:
+    # Full paths: a malicious binary renamed to chrome.exe outside
+    # Program Files is not excluded.
+    Image:
+      - 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+      - 'C:\Program Files (x86)\Google\Chrome\Application\chrome.exe'
+      - 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
+      - 'C:\Program Files\Microsoft\Edge\Application\msedge.exe'
+      - 'C:\Program Files\Mozilla Firefox\firefox.exe'
+  condition: selection and not filter_known_browsers
+falsepositives:
+  - Internal applications or development tools configured to use these ports
+level: high  # No standard protocol uses these ports; an unknown process connecting out on them is a strong reverse shell indicator.

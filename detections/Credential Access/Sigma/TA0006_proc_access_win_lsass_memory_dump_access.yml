@@ -1,0 +1,39 @@
+title: LSASS Memory Access with Credential Dumping Rights
+id: f407c6a0-1aa9-452a-b8b5-da6cded97f69
+status: experimental
+description: >
+  Detects a process opening a handle to lsass.exe with access rights that allow
+  reading its memory, as done by credential dumping tools such as Mimikatz,
+  ProcDump and Cobalt Strike. Known system processes and Microsoft Defender
+  are excluded by full path.
+references:
+  - https://attack.mitre.org/techniques/T1003/001/
+author: Kelvin Santos (@kelvinzdk)
+date: 2026-11-30
+tags:
+  - attack.credential_access
+  - attack.t1003.001
+logsource:
+  category: process_access
+  product: windows
+detection:
+  selection:
+    TargetImage|endswith: '\lsass.exe'
+    GrantedAccess|contains:
+      - '0x1010'    # QUERY_LIMITED_INFORMATION + VM_READ (Mimikatz sekurlsa)
+      - '0x1410'    # QUERY_LIMITED + QUERY_INFORMATION + VM_READ
+      - '0x1438'    # common dumping mask
+      - '0x143a'    # common dumping mask
+      - '0x1fffff'  # PROCESS_ALL_ACCESS
+  filter_system:
+    SourceImage:
+      - 'C:\Windows\System32\csrss.exe'
+      - 'C:\Windows\System32\wininit.exe'
+      - 'C:\Windows\System32\wbem\WmiPrvSE.exe'
+  filter_defender:
+    SourceImage|startswith: 'C:\ProgramData\Microsoft\Windows Defender\Platform\'
+    SourceImage|endswith: '\MsMpEng.exe'
+  condition: selection and not 1 of filter_*
+falsepositives:
+  - Third party EDR, antivirus or backup agents not covered by the filters
+level: high  # Reading LSASS memory has very few legitimate uses outside security tools, which are filtered.
