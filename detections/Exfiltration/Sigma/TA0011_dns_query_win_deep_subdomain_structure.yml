@@ -1,0 +1,34 @@
+title: DNS Query with Deep Subdomain Structure
+id: afa49631-df18-4b7e-9d2d-79524fb66af2
+status: experimental
+description: >
+  Detects DNS queries for names with four or more dot-separated labels, a
+  pattern consistent with algorithmically generated subdomains used by DGA
+  based C2 or DNS tunneling. Common legitimate services with deep subdomains
+  are excluded.
+references:
+  - https://attack.mitre.org/techniques/T1071/004/
+  - https://attack.mitre.org/techniques/T1568/002/
+author: Kelvin Santos (@kelvinzdk)
+date: 2026-12-05
+tags:
+  - attack.command_and_control
+  - attack.t1071.004
+  - attack.t1568.002
+logsource:
+  category: dns_query
+  product: windows
+detection:
+  selection:
+    # Three or more "label." groups plus a final label = four or more labels.
+    QueryName|re: '^([^.]+\.){3,}[^.]+$'
+  filter_legitimate_domains:
+    QueryName|endswith:
+      - '.windowsupdate.com'
+      - '.microsoft.com'
+      - '.googleapis.com'
+  condition: selection and not filter_legitimate_domains
+falsepositives:
+  - CDNs and cloud services with deep subdomains not covered by the filter
+  - Country code domains such as www.example.com.br
+level: high  # Deep generated subdomains from an unknown process are a strong C2 indicator; expect tuning of the filter list in production.
